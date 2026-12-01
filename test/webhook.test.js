@@ -5,21 +5,23 @@ import { ZaloClient } from '../src/zalo/client.js';
 import { Engine } from '../src/bot/engine.js';
 import { ChatService } from '../src/service.js';
 import { createApp } from '../src/app.js';
+import { Settings } from '../src/settings.js';
 import { computeSignature } from '../src/zalo/signature.js';
 import { fakeZaloFetch, zaloCfg, knowledge } from './helpers.js';
 
 const tick = () => new Promise((r) => setTimeout(r, 30));
 
-async function setup() {
+async function setup({ oaId = '' } = {}) {
   const store = new Store(null);
   const z = fakeZaloFetch();
   const k = knowledge();
-  const zalo = new ZaloClient({ config: zaloCfg, store, fetchImpl: z.fetchImpl });
+  const zcfg = { ...zaloCfg, oaId };
+  const zalo = new ZaloClient({ config: zcfg, store, fetchImpl: z.fetchImpl });
   const engine = new Engine({ knowledge: k, libraryName: 'TV' });
-  const botCfg = { handoffMinutes: 60, pauseOnLibrarianReply: true };
-  const service = new ChatService({ store, zalo, engine, config: botCfg });
-  const config = { zalo: zaloCfg, ai: { enabled: false }, admin: { user: 'admin', password: 'pw' } };
-  const app = createApp({ config, store, service, knowledge: k });
+  const botCfg = { handoffMinutes: 60, pauseOnLibrarianReply: true, libraryName: 'TV' };
+  const service = new ChatService({ store, zalo, engine, config: botCfg, zaloConfig: zcfg });
+  const config = { zalo: zcfg, bot: botCfg, ai: { enabled: false }, admin: { user: 'admin', password: 'pw' } };
+  const app = createApp({ config, store, service, knowledge: k, settings: new Settings(null), zalo });
   const server = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
   let seq = 0;
@@ -95,4 +97,40 @@ test('thủ thư nhắn trực tiếp trên Zalo OA -> tạm dừng bot', async 
   const c = s.store.findConversation('U1');
   assert.equal(c.mode, 'human');
   assert.equal(c.messages.at(-1).by, 'librarian');
+});
+
+test('chỉ nhận sự kiện của OA đã cấu hình; đổi OA từ trang quản trị', async (t) => {
+  const s = await setup({ oaId: '741999531672354976' });
+  t.after(() => s.server.close());
+  // Sự kiện từ OA khác -> bỏ qua
+  await s.post({ event_name: 'user_send_text', sender: { id: 'U1' }, recipient: { id: '999' }, message: { text: 'menu', msg_id: 'o1' } });
+  assert.equal(s.z.sent().length, 0);
+  await s.post({ event_name: 'user_send_text', sender: { id: 'U1' }, recipient: { id: '741999531672354976' }, message: { text: 'menu', msg_id: 'o2' } });
+  assert.equal(s.z.sent().length, 1);
+
+  const get = async () => (await fetch(`${s.base}/admin/api/settings`, { headers: s.auth })).json();
+  const before = await get();
+  assert.equal(before.oaId, '741999531672354976');
+  assert.equal(before.appSecret.set, true);
+  assert.ok(!JSON.stringify(before).includes('SECRET'), 'không lộ khoá bí mật');
+
+  const save = (body) => fetch(`${s.base}/admin/api/settings`, { method: 'POST', headers: s.auth, body: JSON.stringify(body) });
+  assert.equal((await save({ oaId: '123456789' })).status, 400, 'đổi OA phải kèm refresh token');
+  assert.equal((await save({ oaId: 'https://zalo.me/123456789?src=qr', refreshToken: 'NEW_RT', libraryName: 'Thư viện Mới', appSecret: '' })).status, 200);
+  const after = await get();
+  assert.equal(after.oaId, '123456789');
+  assert.equal(after.libraryName, 'Thư viện Mới');
+  assert.equal(after.appSecret.set, true, 'ô trống giữ nguyên khoá cũ');
+  assert.equal(s.store.getTokens().refreshToken, 'NEW_RT');
+
+  // Sự kiện của OA cũ giờ bị bỏ qua, OA mới được trả lời
+  await s.post({ event_name: 'user_send_text', sender: { id: 'U2' }, recipient: { id: '741999531672354976' }, message: { text: 'menu', msg_id: 'o3' } });
+  assert.equal(s.z.sent().length, 1);
+  await s.post({ event_name: 'follow', oa_id: '123456789', follower: { id: 'U3' } });
+  assert.match(s.z.sent().at(-1).message.text, /Thư viện Mới/);
+
+  // Kiểm tra kết nối: token thuộc OA nào
+  const r = await (await fetch(`${s.base}/admin/api/settings/test`, { method: 'POST', headers: s.auth })).json();
+  assert.equal(r.ok, true);
+  assert.equal(r.oa.id, '123456789');
 });

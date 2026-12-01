@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { verifySignature } from './zalo/signature.js';
+import { ZALO_FIELDS, publicView } from './settings.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -16,9 +17,11 @@ function basicAuth({ user, password }) {
   };
 }
 
-export function createApp({ config, store, service, knowledge }) {
+export function createApp({ config, store, service, knowledge, settings = null, zalo = null }) {
   const app = express();
   app.disable('x-powered-by');
+  // Chạy sau Nginx/Cloudflare: lấy đúng https và tên miền cho Webhook URL hiển thị.
+  app.set('trust proxy', 1);
 
   // Giữ nguyên body gốc để kiểm tra chữ ký webhook.
   app.use(express.json({ limit: '1mb', verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }));
@@ -79,6 +82,43 @@ export function createApp({ config, store, service, knowledge }) {
       if (!store.findConversation(req.params.id)) return res.status(404).json({ error: 'not found' });
       service.setMode(req.params.id, mode);
       res.json({ ok: true, mode });
+    });
+    // ---- Cài đặt kết nối OA (đổi OA khi có nhu cầu) ----
+    admin.get('/api/settings', (req, res) => {
+      res.json({ ...publicView(config, store.getTokens()), webhookUrl: `${req.protocol}://${req.get('host')}/webhook` });
+    });
+    admin.post('/api/settings', (req, res) => {
+      const b = req.body || {};
+      const patch = {};
+      for (const k of [...ZALO_FIELDS, 'libraryName']) {
+        // Ô để trống = giữ nguyên giá trị cũ (khoá bí mật không bao giờ hiển thị lại).
+        if (typeof b[k] === 'string' && b[k].trim()) patch[k] = b[k].trim();
+      }
+      // Cho phép dán cả link "https://zalo.me/<OA ID>" (link trong mã QR của OA).
+      if (patch.oaId) patch.oaId = patch.oaId.match(/zalo\.me\/(\d{5,25})/)?.[1] || patch.oaId;
+      if (patch.oaId && !/^\d{5,25}$/.test(patch.oaId)) return res.status(400).json({ error: 'OA ID phải là dãy số (lấy từ link zalo.me/<OA ID>)' });
+      const oaChanged = patch.oaId && patch.oaId !== config.zalo.oaId;
+      const newRefresh = typeof b.refreshToken === 'string' ? b.refreshToken.trim() : '';
+      if (oaChanged && !newRefresh) return res.status(400).json({ error: 'Đổi sang OA khác cần nhập refresh token của OA mới' });
+      if (settings) settings.save(patch);
+      for (const k of ZALO_FIELDS) if (patch[k]) config.zalo[k] = patch[k];
+      if (patch.libraryName) {
+        config.bot.libraryName = patch.libraryName;
+        service.engine.libraryName = patch.libraryName;
+      }
+      if (newRefresh && zalo) zalo.resetTokens({ refreshToken: newRefresh });
+      res.json({ ok: true, settings: publicView(config, store.getTokens()) });
+    });
+    admin.post('/api/settings/test', async (_req, res) => {
+      if (!zalo) return res.status(500).json({ error: 'Chưa khởi tạo Zalo client' });
+      try {
+        const info = await zalo.getOaInfo();
+        const match = !config.zalo.oaId || String(info.oa_id) === String(config.zalo.oaId);
+        res.json({ ok: match, oa: { id: info.oa_id, name: info.name, avatar: info.avatar }, expected: config.zalo.oaId,
+          message: match ? `Kết nối thành công với OA "${info.name}".` : `Token đang thuộc OA "${info.name}" (${info.oa_id}), khác OA đã cấu hình (${config.zalo.oaId}).` });
+      } catch (err) {
+        res.status(502).json({ ok: false, error: err.message });
+      }
     });
     admin.post('/api/reload', (_req, res) => { knowledge.reload(); res.json({ ok: true }); });
     admin.post('/api/test', async (req, res) => {

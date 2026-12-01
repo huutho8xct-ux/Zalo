@@ -1,6 +1,6 @@
 {
   "name": "zalo-oa-thu-vien",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Chatbot Zalo Official Account trả lời tin nhắn bạn đọc thư viện",
   "type": "module",
   "main": "src/server.js",

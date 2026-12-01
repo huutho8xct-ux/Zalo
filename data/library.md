@@ -4,7 +4,7 @@
 > nội dung ở đây và trong faq.json. Càng chi tiết, câu trả lời càng chính xác.
 
 ## Giới thiệu
-- Tên: (tên thư viện)
+- Tên: Thư viện thành phố Cần Thơ (Zalo OA: Thư Viện TP. Cần Thơ)
 - Địa chỉ: (địa chỉ)
 - Điện thoại: (số điện thoại) – Email: (email)
 

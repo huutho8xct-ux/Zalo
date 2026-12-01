@@ -45,7 +45,7 @@
       "id": "dia-chi",
       "question": "Địa chỉ và liên hệ",
       "keywords": ["dia chi", "o dau", "duong nao", "ban do", "chi duong", "lien he", "so dien thoai", "hotline", "email", "gui xe", "bai xe"],
-      "answer": "📍 Địa chỉ: (cập nhật địa chỉ thư viện trong data/faq.json)\n☎️ Điện thoại: (số điện thoại)\n✉️ Email: (email thư viện)\nCó chỗ gửi xe máy miễn phí cho bạn đọc."
+      "answer": "📍 Thư viện thành phố Cần Thơ\nĐịa chỉ: (cập nhật địa chỉ thư viện trong data/faq.json)\n☎️ Điện thoại: (số điện thoại)\n✉️ Email: (email thư viện)\nCó chỗ gửi xe máy miễn phí cho bạn đọc."
     },
     {
       "id": "wifi",

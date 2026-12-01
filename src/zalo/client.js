@@ -121,6 +121,21 @@ export class ZaloClient {
     return body.data || {};
   }
 
+  /** Thông tin OA mà access token hiện tại thuộc về (dùng để kiểm tra kết nối). */
+  async getOaInfo() {
+    const body = await this.request('GET', '/v2.0/oa/getoa');
+    return body.data || {};
+  }
+
+  /** Dùng khi đổi sang OA/ứng dụng khác: bỏ token cũ, dùng refresh token mới. */
+  resetTokens({ refreshToken = '', accessToken = '' } = {}) {
+    this.store.setTokens({
+      accessToken,
+      refreshToken,
+      expiresAt: accessToken ? Date.now() + 60 * 60 * 1000 : 0,
+    });
+  }
+
   rememberSent(id) {
     this.sentIds.add(String(id));
     if (this.sentIds.size > 1000) this.sentIds.delete(this.sentIds.values().next().value);

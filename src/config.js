@@ -16,8 +16,11 @@ export function loadConfig(overrides = {}) {
     port: int(env.PORT, 3000),
     dataDir: path.resolve(env.DATA_DIR || 'data'),
     storeFile: path.resolve(env.STORE_FILE || 'storage/db.json'),
+    settingsFile: path.resolve(env.SETTINGS_FILE || 'storage/settings.json'),
 
     zalo: {
+      // ID của OA được phép kết nối. Sự kiện webhook từ OA khác sẽ bị bỏ qua.
+      oaId: env.ZALO_OA_ID || '',
       appId: env.ZALO_APP_ID || '',
       appSecret: env.ZALO_APP_SECRET || '',
       oaSecretKey: env.ZALO_OA_SECRET_KEY || '',
@@ -29,7 +32,7 @@ export function loadConfig(overrides = {}) {
     },
 
     bot: {
-      libraryName: env.LIBRARY_NAME || 'Thư viện',
+      libraryName: env.LIBRARY_NAME || 'Thư viện TP. Cần Thơ',
       handoffMinutes: int(env.HANDOFF_MINUTES, 120),
       // Khi thủ thư trả lời trực tiếp trong trang quản lý OA, tạm dừng bot.
       pauseOnLibrarianReply: bool(env.PAUSE_BOT_ON_LIBRARIAN_REPLY, true),

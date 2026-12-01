@@ -36,6 +36,18 @@
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
   .empty { color:var(--muted); margin:auto; text-align:center; padding:24px; }
   #back { display:none; }
+  dialog { border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--text); width:min(560px, calc(100vw - 32px)); padding:0; }
+  dialog::backdrop { background:rgba(0,0,0,.4); }
+  dialog form { display:block; padding:0; border:0; background:none; }
+  dialog .body { padding:16px 20px; display:grid; gap:12px; max-height:75vh; overflow:auto; }
+  dialog h2 { margin:0; font-size:17px; }
+  dialog label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  dialog input { padding:8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; }
+  dialog .row { display:flex; gap:8px; justify-content:flex-end; padding:12px 20px; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .note { font-size:13px; color:var(--muted); margin:0; }
+  .status { padding:8px 10px; border-radius:8px; background:var(--user); font-size:14px; }
+  .status.ok { background:var(--lib); } .status.err { color:var(--warn); }
+  code { font-size:13px; word-break:break-all; }
   @media (max-width: 720px) {
     main { grid-template-columns: 1fr; }
     main.open #list { display:none; } main:not(.open) #chat { display:none; }
@@ -45,7 +57,27 @@
 </style>
 </head>
 <body>
-<header><h1>📚 Hộp thư bạn đọc – Zalo OA</h1><button id="reload" title="Nạp lại FAQ/danh mục sách">Nạp lại dữ liệu</button></header>
+<header><h1 id="appTitle">📚 Hộp thư bạn đọc – Zalo OA</h1><button id="openSettings">Kết nối OA</button><button id="reload" title="Nạp lại FAQ/danh mục sách">Nạp lại dữ liệu</button></header>
+<dialog id="settings">
+  <form id="settingsForm" method="dialog">
+    <div class="body">
+      <h2>Kết nối Zalo Official Account</h2>
+      <div id="connStatus" class="status">Đang tải…</div>
+      <label>Tên thư viện (hiển thị trong lời chào)<input name="libraryName"></label>
+      <label>OA ID – hoặc dán link zalo.me/… trong mã QR của OA<input name="oaId" inputmode="numeric"></label>
+      <label>App ID<input name="appId"></label>
+      <label>App Secret (khoá bí mật của ứng dụng)<input name="appSecret" type="password" autocomplete="off"></label>
+      <label>OA Secret Key (mục Webhook)<input name="oaSecretKey" type="password" autocomplete="off"></label>
+      <label>Refresh token (bắt buộc khi đổi sang OA khác)<input name="refreshToken" type="password" autocomplete="off"></label>
+      <p class="note">Ô khoá bí mật để trống = giữ nguyên giá trị đang dùng. Webhook URL cần khai báo trên developers.zalo.me: <code id="webhookUrl"></code></p>
+    </div>
+    <div class="row">
+      <button type="button" id="testConn">Kiểm tra kết nối</button>
+      <button type="button" id="closeSettings">Đóng</button>
+      <button type="submit" class="primary" id="saveSettings">Lưu</button>
+    </div>
+  </form>
+</dialog>
 <main id="main">
   <section id="list"><div class="empty">Chưa có hội thoại.</div></section>
   <section id="chat">
@@ -114,6 +146,36 @@ $('form').onsubmit = async (e) => {
 $('text').onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('form').requestSubmit(); };
 $('back').onclick = () => { $('main').classList.remove('open'); };
 $('reload').onclick = async () => { await api('/reload', { method: 'POST' }); alert('Đã nạp lại dữ liệu FAQ và danh mục sách.'); };
+
+// ---- Cài đặt kết nối OA ----
+const dlg = $('settings'), sf = $('settingsForm');
+function showStatus(text, cls = '') { $('connStatus').className = 'status ' + cls; $('connStatus').textContent = text; }
+async function loadSettings() {
+  const s = await api('/settings');
+  sf.libraryName.value = s.libraryName || '';
+  sf.oaId.value = s.oaId || '';
+  sf.appId.value = s.appId || '';
+  for (const k of ['appSecret', 'oaSecretKey']) { sf[k].value = ''; sf[k].placeholder = s[k].set ? `Đã lưu (${s[k].hint})` : 'Chưa có'; }
+  sf.refreshToken.value = ''; sf.refreshToken.placeholder = s.hasRefreshToken ? 'Đã có – tự làm mới' : 'Chưa có';
+  $('webhookUrl').textContent = s.webhookUrl;
+  $('appTitle').textContent = '📚 ' + (s.libraryName || 'Hộp thư bạn đọc') + ' – Zalo OA';
+  const missing = [!s.oaId && 'OA ID', !s.appId && 'App ID', !s.appSecret.set && 'App Secret', !s.oaSecretKey.set && 'OA Secret Key', !s.hasRefreshToken && 'refresh token'].filter(Boolean);
+  showStatus(missing.length ? 'Còn thiếu: ' + missing.join(', ') : 'Đã đủ thông tin. Bấm "Kiểm tra kết nối" để thử.', missing.length ? 'err' : '');
+}
+$('openSettings').onclick = async () => { dlg.showModal(); try { await loadSettings(); } catch (e) { showStatus(e.message, 'err'); } };
+$('closeSettings').onclick = () => dlg.close();
+sf.onsubmit = async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(sf));
+  try { await api('/settings', { method: 'POST', body: JSON.stringify(body) }); await loadSettings(); showStatus('Đã lưu. Bấm "Kiểm tra kết nối" để thử.', 'ok'); }
+  catch (err) { showStatus('Không lưu được: ' + err.message, 'err'); }
+};
+$('testConn').onclick = async () => {
+  showStatus('Đang kiểm tra…');
+  try { const r = await api('/settings/test', { method: 'POST' }); showStatus(r.message, r.ok ? 'ok' : 'err'); }
+  catch (err) { showStatus('Kết nối thất bại: ' + err.message, 'err'); }
+};
+api('/settings').then((s) => { $('appTitle').textContent = '📚 ' + (s.libraryName || 'Hộp thư bạn đọc') + ' – Zalo OA'; }).catch(() => {});
 
 loadList();
 setInterval(() => { loadList(); loadConv(); }, 5000);

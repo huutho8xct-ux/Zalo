@@ -21,6 +21,9 @@ export function fakeZaloFetch({ failFirstWithExpired = false } = {}) {
     if (u.pathname === '/v3.0/oa/message/cs') {
       return json({ error: 0, message: 'Success', data: { message_id: `m${calls.length}`, user_id: JSON.parse(opts.body).recipient.user_id } });
     }
+    if (u.pathname === '/v2.0/oa/getoa') {
+      return json({ error: 0, message: 'Success', data: { oa_id: '123456789', name: 'Thư viện Mới' } });
+    }
     if (u.pathname === '/v3.0/oa/user/detail') {
       return json({ error: 0, message: 'Success', data: { display_name: 'Nguyễn Văn A' } });
     }

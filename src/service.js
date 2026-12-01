@@ -1,9 +1,17 @@
+/** OA nhận/gửi của một sự kiện webhook. */
+export function eventOaId(event) {
+  if (event.oa_id) return event.oa_id;
+  if (String(event.event_name || '').startsWith('oa_')) return event.sender?.id;
+  return event.recipient?.id;
+}
+
 /**
  * Xử lý sự kiện webhook từ Zalo OA: lưu hội thoại, chuyển cho Engine trả lời,
  * quản lý chế độ "thủ thư trực tiếp" (bot im lặng).
  */
 export class ChatService {
-  constructor({ store, zalo, engine, config }) {
+  constructor({ store, zalo, engine, config, zaloConfig = null }) {
+    this.zaloConfig = zaloConfig;
     this.store = store;
     this.zalo = zalo;
     this.engine = engine;
@@ -40,6 +48,12 @@ export class ChatService {
 
   async handleEvent(event) {
     const name = event.event_name;
+    const expectedOa = this.zaloConfig?.oaId;
+    const oaId = eventOaId(event);
+    if (expectedOa && oaId && String(oaId) !== String(expectedOa)) {
+      console.warn(`[webhook] Bỏ qua sự kiện của OA khác (${oaId}).`);
+      return { skipped: 'other_oa' };
+    }
     const msgId = event.message?.msg_id;
     if (msgId && this.store.markSeen(`${name}:${msgId}`)) return { skipped: 'duplicate' };
 

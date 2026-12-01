@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## [1.1.0] - 2026-12-01
+
+### Thêm
+- Kết nối sẵn với OA **Thư Viện TP. Cần Thơ** (OA ID `741999531672354976`); tên thư viện mặc định là "Thư viện TP. Cần Thơ".
+- Mục **Kết nối OA** trong trang `/admin`: đổi OA ID, App ID, khoá bí mật, refresh token, tên thư viện mà không cần sửa `.env` hay khởi động lại; nút **Kiểm tra kết nối** xác nhận token thuộc đúng OA.
+- Chỉ xử lý sự kiện webhook của OA đã cấu hình, bỏ qua sự kiện từ OA khác.
+
 ## [1.0.0] - 2026-12-01
 
 Bản phát hành chính thức đầu tiên.

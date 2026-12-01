@@ -17,6 +17,27 @@ Khi thủ thư nhắn trực tiếp trong trang quản lý Zalo OA (oa.zalo.me),
 
 **Thứ tự xử lý một tin nhắn:** lệnh (menu / tìm / gặp thủ thư) → FAQ → AI (nếu bật) → câu mặc định kèm menu.
 
+## OA đang kết nối
+
+| | |
+|---|---|
+| Tên OA | **Thư Viện TP. Cần Thơ** |
+| OA ID | `741999531672354976` |
+| Link quan tâm | <https://zalo.me/741999531672354976> |
+
+OA ID được đặt sẵn trong `.env.example` (`ZALO_OA_ID`). Ứng dụng **chỉ xử lý sự kiện của OA này**; sự kiện từ OA khác gửi tới webhook sẽ bị bỏ qua.
+
+### Đổi sang OA khác khi có nhu cầu
+
+Không cần sửa mã hay khởi động lại:
+
+1. Vào `/admin` → **Kết nối OA**.
+2. Nhập OA ID mới (hoặc dán link `zalo.me/…` lấy từ mã QR của OA), cùng **refresh token của OA mới** (lấy bằng `scripts/get-token.js`). Nếu OA mới dùng ứng dụng Zalo khác thì nhập cả App ID, App Secret, OA Secret Key.
+3. Bấm **Lưu** rồi **Kiểm tra kết nối**: ứng dụng gọi Zalo để xác nhận token thuộc đúng OA vừa nhập.
+4. Trên developers.zalo.me, trỏ webhook của OA mới về `https://<domain>/webhook`.
+
+Cài đặt này lưu trong `storage/settings.json` (ưu tiên hơn `.env`). Ô khoá bí mật để trống nghĩa là giữ nguyên giá trị cũ; trang quản trị không bao giờ hiển thị lại khoá bí mật.
+
 ## Cài đặt nhanh
 
 Yêu cầu: Node.js ≥ 20.12.
@@ -87,6 +108,7 @@ src/
   app.js             Express: /webhook, /admin, /health
   service.js         xử lý sự kiện Zalo, chế độ thủ thư
   store.js           lưu hội thoại + token (file JSON trong storage/)
+  settings.js        cài đặt kết nối OA đổi được từ trang quản trị
   zalo/client.js     gọi Zalo OA API v3, tự làm mới token
   zalo/signature.js  kiểm tra chữ ký X-ZEvent-Signature
   bot/engine.js      quyết định câu trả lời
