@@ -7,6 +7,7 @@ import { Engine } from './bot/engine.js';
 import { ChatService } from './service.js';
 import { createApp } from './app.js';
 import { Settings } from './settings.js';
+import { spawn } from 'node:child_process';
 
 const config = loadConfig();
 const settings = new Settings(config.settingsFile);
@@ -29,7 +30,15 @@ app.listen(config.port, () => {
   console.log(`   Webhook:   POST /webhook`);
   console.log(`   Quản trị:  ${config.admin.password ? '/admin' : '(tắt - đặt ADMIN_PASSWORD để bật)'}`);
   console.log(`   AI Claude: ${config.ai.enabled ? `bật (${config.ai.model})` : 'tắt'}`);
+  // Bản cài trên máy tính: tự mở trang quản trị trong trình duyệt.
+  if (process.env.OPEN_BROWSER === '1' && config.admin.password) openBrowser(`http://localhost:${config.port}/admin/`);
 });
+
+function openBrowser(url) {
+  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
+    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  try { spawn(cmd, args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref(); } catch { /* bỏ qua */ }
+}
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => { store.saveNow(); process.exit(0); });

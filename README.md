@@ -38,7 +38,34 @@ Không cần sửa mã hay khởi động lại:
 
 Cài đặt này lưu trong `storage/settings.json` (ưu tiên hơn `.env`). Ô khoá bí mật để trống nghĩa là giữ nguyên giá trị cũ; trang quản trị không bao giờ hiển thị lại khoá bí mật.
 
-## Cài đặt nhanh
+## Cài đặt trên máy tính (không cần biết lập trình)
+
+Tải bản phù hợp trong mục **Releases** của repo. Mọi bản đều **kèm sẵn Node.js**, không phải cài thêm gì.
+
+| Máy | Tệp | Cách dùng |
+|---|---|---|
+| Windows 10/11 | `ThuVienZaloOA-Setup-<phiên bản>-windows-x64.exe` | Bấm đúp để cài. Không cần quyền quản trị. |
+| Windows (không cài) | `ThuVienZaloOA-<phiên bản>-windows-x64.zip` | Giải nén, bấm đúp `start.bat`. |
+| macOS | `…-macos-arm64.tar.gz` (chip Apple M) / `…-macos-x64.tar.gz` (Intel) | Giải nén, bấm đúp `start.command`. |
+| Linux | `…-linux-x64.tar.gz` | Giải nén, chạy `./start.sh`. |
+
+**Sau khi cài trên Windows:**
+- Menu Start → *Bot Zalo OA Thư viện TP. Cần Thơ* có các mục: **Khởi động Bot Zalo**, **Trang quản trị**, **Sửa cấu hình (.env)**, **Thư mục dữ liệu FAQ - sách**, **Gỡ cài đặt**.
+- Lần chạy đầu, bot tự tạo file cấu hình và **mật khẩu trang quản trị** (hiện trong cửa sổ đen và lưu trong `.env`), rồi tự mở trình duyệt tới `http://localhost:3000/admin/`.
+- Vào **Kết nối OA** để nhập App ID, khoá bí mật, refresh token như hướng dẫn bên dưới.
+- Giữ cửa sổ bot mở; đóng cửa sổ là tắt bot. Khi cài có tuỳ chọn **Tự khởi động bot khi mở máy**.
+- Cài bản mới đè lên bản cũ: cấu hình, FAQ/danh mục sách đã sửa và lịch sử hội thoại được giữ nguyên.
+- Windows có thể cảnh báo *"Windows đã bảo vệ máy tính của bạn"* vì bộ cài chưa được ký số: bấm **Thông tin thêm → Vẫn chạy**.
+
+**Quan trọng – cho Zalo gọi được tới máy tính:** Zalo cần gửi tin nhắn tới một địa chỉ **HTTPS công khai**, nên máy tính chạy bot phải:
+1. Bật liên tục (bot tắt thì bạn đọc không nhận được trả lời tự động).
+2. Có đường hầm ra Internet với **tên miền cố định**, ví dụ [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) (miễn phí, cần một tên miền) trỏ tới `http://localhost:3000`, hoặc ngrok với tên miền tĩnh. Sau đó khai báo webhook `https://<tên-miền>/webhook` trên developers.zalo.me.
+
+Nếu thư viện có máy chủ/VPS, nên chạy trên máy chủ (xem *Cài đặt cho lập trình viên* và Docker bên dưới) để ổn định hơn.
+
+**Đóng gói lại bản cài:** `./scripts/build-release.sh` (cần `nsis`). Khi Publish một Release trên GitHub, workflow `.github/workflows/release.yml` tự build và đính kèm các tệp trên.
+
+## Cài đặt cho lập trình viên
 
 Yêu cầu: Node.js ≥ 20.12.
 

@@ -1,5 +1,15 @@
 # Nhật ký thay đổi
 
+## [1.2.0] - 2026-12-01
+
+### Thêm
+- **Bản cài đặt trên máy tính**, kèm sẵn Node.js 22:
+  - Bộ cài Windows (`ThuVienZaloOA-Setup-1.2.0-windows-x64.exe`): cài không cần quyền quản trị, có lối tắt Menu Start/Desktop, tuỳ chọn tự khởi động cùng Windows, gỡ cài đặt sạch (hỏi trước khi xoá dữ liệu).
+  - Bản chạy ngay không cần cài cho Windows (.zip), macOS (Apple M / Intel) và Linux (.tar.gz).
+- Lần chạy đầu tự tạo `.env`, sinh mật khẩu trang quản trị và mở trình duyệt tới trang quản trị.
+- Cài đè bản mới giữ nguyên cấu hình, dữ liệu FAQ/sách đã sửa và lịch sử hội thoại.
+- Script `scripts/build-release.sh` và workflow GitHub Actions tự đóng gói, đính kèm vào Release.
+
 ## [1.1.0] - 2026-12-01
 
 ### Thêm
