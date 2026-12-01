@@ -1,0 +1,20 @@
+{
+  "name": "zalo-oa-thu-vien",
+  "version": "1.0.0",
+  "description": "Chatbot Zalo Official Account trả lời tin nhắn bạn đọc thư viện",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "express": "^4.22.3"
+  }
+}

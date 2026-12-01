@@ -1,0 +1,75 @@
+{
+  "messages": {
+    "welcome": "Chào mừng bạn đến với {library}! 📚\nMình là trợ lý ảo, luôn sẵn sàng hỗ trợ bạn 24/7.",
+    "menu_header": "Bạn cần hỗ trợ gì? Nhắn số tương ứng:",
+    "menu_footer": "Hoặc gõ câu hỏi bất kỳ, ví dụ: \"tìm Dế Mèn phiêu lưu ký\" hay \"làm thẻ cần gì?\"",
+    "handoff": "Mình đã chuyển tin nhắn của bạn tới thủ thư. Thủ thư sẽ phản hồi trong giờ làm việc (7h30–17h00, thứ Hai đến thứ Bảy). Bạn cứ để lại câu hỏi chi tiết nhé! 🙏",
+    "search_help": "Để tra cứu sách, bạn nhắn theo cú pháp:\ntìm <tên sách, tác giả hoặc chủ đề>\nVí dụ: tìm Nguyễn Nhật Ánh",
+    "search_empty": "Không tìm thấy sách phù hợp với \"{q}\". Bạn thử từ khoá ngắn hơn, hoặc nhắn \"gặp thủ thư\" để được hỗ trợ.",
+    "fallback": "Xin lỗi, mình chưa hiểu câu hỏi của bạn. 😅"
+  },
+  "menu": [
+    { "key": "1", "label": "Giờ mở cửa", "faq": "gio-mo-cua" },
+    { "key": "2", "label": "Làm thẻ thư viện", "faq": "lam-the" },
+    { "key": "3", "label": "Mượn, trả, gia hạn sách", "faq": "muon-tra" },
+    { "key": "4", "label": "Tra cứu sách", "action": "search_help" },
+    { "key": "5", "label": "Địa chỉ & liên hệ", "faq": "dia-chi" },
+    { "key": "6", "label": "Gặp thủ thư", "action": "handoff" }
+  ],
+  "items": [
+    {
+      "id": "gio-mo-cua",
+      "question": "Giờ mở cửa",
+      "keywords": ["gio mo cua", "mo cua", "dong cua", "may gio", "gio lam viec", "lich lam viec", "thoi gian phuc vu", "chu nhat", "ngay le", "nghi le"],
+      "answer": "🕗 Giờ phục vụ của thư viện:\n• Thứ Hai – thứ Sáu: 7h30 – 11h30 và 13h30 – 17h00\n• Thứ Bảy: 7h30 – 11h30\n• Chủ nhật và ngày lễ: nghỉ\nPhòng đọc thiếu nhi mở thêm buổi chiều thứ Bảy (13h30 – 16h30)."
+    },
+    {
+      "id": "lam-the",
+      "question": "Làm thẻ thư viện",
+      "keywords": ["lam the", "the thu vien", "dang ky the", "cap the", "the ban doc", "lam lai the", "mat the", "gia han the", "phi lam the"],
+      "answer": "🪪 Làm thẻ bạn đọc:\n• Mang theo CCCD (học sinh dưới 14 tuổi dùng giấy khai sinh/thẻ học sinh) và 01 ảnh 3x4.\n• Lệ phí: 20.000đ/năm (người lớn), miễn phí cho thiếu nhi, người cao tuổi và người khuyết tật.\n• Làm tại quầy thủ thư tầng 1, nhận thẻ ngay trong ngày.\n• Mất thẻ: báo thủ thư để khoá thẻ, cấp lại 10.000đ."
+    },
+    {
+      "id": "muon-tra",
+      "question": "Mượn, trả, gia hạn sách",
+      "keywords": ["muon sach", "tra sach", "gia han", "muon ve nha", "duoc muon", "bao nhieu cuon", "may cuon", "han tra", "qua han", "muon"],
+      "answer": "📚 Quy định mượn – trả:\n• Mỗi thẻ được mượn tối đa 3 cuốn, trong 14 ngày.\n• Gia hạn thêm 7 ngày (1 lần) nếu sách không có người đặt trước: nhắn \"gặp thủ thư\" kèm mã thẻ và tên sách, hoặc đến quầy.\n• Trả sách tại quầy tầng 1 hoặc hộp trả sách ngoài cổng (24/7).\n• Sách báo, tạp chí và tài liệu quý chỉ đọc tại chỗ."
+    },
+    {
+      "id": "phat",
+      "question": "Phí trả muộn, làm hỏng/mất sách",
+      "keywords": ["phat", "tien phat", "tre han", "tra muon", "lam mat sach", "mat sach", "hong sach", "boi thuong"],
+      "answer": "⚠️ Trả sách quá hạn: 1.000đ/cuốn/ngày. Làm mất hoặc hư hỏng: đền sách cùng loại hoặc bồi thường theo giá bìa x 2. Để kiểm tra khoản phí trên thẻ của bạn, hãy nhắn \"gặp thủ thư\" kèm mã thẻ."
+    },
+    {
+      "id": "dia-chi",
+      "question": "Địa chỉ và liên hệ",
+      "keywords": ["dia chi", "o dau", "duong nao", "ban do", "chi duong", "lien he", "so dien thoai", "hotline", "email", "gui xe", "bai xe"],
+      "answer": "📍 Địa chỉ: (cập nhật địa chỉ thư viện trong data/faq.json)\n☎️ Điện thoại: (số điện thoại)\n✉️ Email: (email thư viện)\nCó chỗ gửi xe máy miễn phí cho bạn đọc."
+    },
+    {
+      "id": "wifi",
+      "question": "Wifi, máy tính, in ấn",
+      "keywords": ["wifi", "wi fi", "mat khau wifi", "internet", "may tinh", "in an", "photo", "scan", "o cam", "sac pin"],
+      "answer": "💻 Thư viện có wifi miễn phí (hỏi mật khẩu tại quầy), phòng máy tính tầng 2 và dịch vụ photo/in: 500đ/trang A4 đen trắng. Bàn đọc tầng 2 có ổ cắm sạc."
+    },
+    {
+      "id": "tai-lieu-so",
+      "question": "Tài liệu số, sách điện tử",
+      "keywords": ["sach dien tu", "ebook", "tai lieu so", "doc online", "thu vien so", "doc truc tuyen", "pdf"],
+      "answer": "🌐 Bạn có thể đọc tài liệu số tại cổng thư viện số của thư viện bằng tài khoản thẻ bạn đọc (tên đăng nhập là mã thẻ). Nếu chưa có mật khẩu, nhắn \"gặp thủ thư\" để được cấp."
+    },
+    {
+      "id": "tang-sach",
+      "question": "Tặng sách cho thư viện",
+      "keywords": ["tang sach", "quyen gop", "ung ho sach", "gui sach"],
+      "answer": "🎁 Cảm ơn tấm lòng của bạn! Thư viện nhận sách tặng còn tốt, có nội dung phù hợp. Bạn mang sách đến quầy tầng 1 trong giờ làm việc; thủ thư sẽ ghi nhận và gửi thư cảm ơn."
+    },
+    {
+      "id": "cam-on",
+      "question": "Cảm ơn",
+      "keywords": ["cam on", "thank", "thanks", "tks", "cam on nhieu"],
+      "answer": "Không có gì ạ! Chúc bạn có những giờ đọc sách thật vui. 📖 Cần gì cứ nhắn mình nhé."
+    }
+  ]
+}

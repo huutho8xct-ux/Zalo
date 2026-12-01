@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hộp thư bạn đọc</title>
+<style>
+  :root { --bg:#f5f6f8; --panel:#fff; --text:#1d2330; --muted:#6b7280; --line:#e3e6eb; --accent:#0068ff; --user:#eef1f5; --bot:#e6f0ff; --lib:#e7f7ec; --warn:#b45309; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --panel:#1a1e24; --text:#e6e8eb; --muted:#9aa3ae; --line:#2b313a; --accent:#4d94ff; --user:#242a32; --bot:#1c2b44; --lib:#1b3326; --warn:#f0a35a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); display:flex; gap:12px; align-items:center; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  main { display:grid; grid-template-columns: 320px 1fr; height:calc(100vh - 53px); }
+  #list { border-right:1px solid var(--line); overflow:auto; background:var(--panel); }
+  .conv { padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .conv:hover, .conv.active { background:var(--user); }
+  .conv .top { display:flex; gap:6px; align-items:center; }
+  .conv .name { font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .conv .preview { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge { background:var(--accent); color:#fff; border-radius:10px; padding:0 7px; font-size:12px; }
+  .tag { font-size:11px; padding:1px 6px; border-radius:6px; border:1px solid var(--line); color:var(--muted); }
+  .tag.human { color:var(--warn); border-color:var(--warn); }
+  #chat { display:flex; flex-direction:column; min-width:0; }
+  #chatHead { padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #chatHead .title { font-weight:600; flex:1; }
+  #msgs { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:8px; }
+  .msg { max-width:75%; padding:8px 12px; border-radius:12px; white-space:pre-wrap; word-wrap:break-word; }
+  .msg.user { background:var(--user); align-self:flex-start; }
+  .msg.bot { background:var(--bot); align-self:flex-end; }
+  .msg.librarian { background:var(--lib); align-self:flex-end; }
+  .msg .meta { font-size:11px; color:var(--muted); margin-top:4px; }
+  form { display:flex; gap:8px; padding:12px; border-top:1px solid var(--line); background:var(--panel); }
+  textarea { flex:1; resize:vertical; min-height:44px; padding:8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; }
+  button { padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); cursor:pointer; font:inherit; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .empty { color:var(--muted); margin:auto; text-align:center; padding:24px; }
+  #back { display:none; }
+  @media (max-width: 720px) {
+    main { grid-template-columns: 1fr; }
+    main.open #list { display:none; } main:not(.open) #chat { display:none; }
+    #back { display:inline-block; }
+    .msg { max-width:90%; }
+  }
+</style>
+</head>
+<body>
+<header><h1>📚 Hộp thư bạn đọc – Zalo OA</h1><button id="reload" title="Nạp lại FAQ/danh mục sách">Nạp lại dữ liệu</button></header>
+<main id="main">
+  <section id="list"><div class="empty">Chưa có hội thoại.</div></section>
+  <section id="chat">
+    <div id="chatHead"><button id="back">←</button><span class="title" id="title">Chọn một hội thoại</span><span id="modeTag"></span><button id="toggle" hidden></button></div>
+    <div id="msgs"><div class="empty">Chọn hội thoại bên trái để xem và trả lời.</div></div>
+    <form id="form" hidden><textarea id="text" placeholder="Nhập câu trả lời của thủ thư… (Ctrl+Enter để gửi)"></textarea><button class="primary">Gửi</button></form>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (t) => t ? new Date(t).toLocaleString('vi-VN') : '';
+const WHO = { user: 'Bạn đọc', bot: 'Trợ lý ảo', librarian: 'Thủ thư' };
+let current = null, lastCount = -1;
+
+async function api(path, opts = {}) {
+  const r = await fetch('/admin/api' + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || r.statusText);
+  return body;
+}
+
+async function loadList() {
+  const list = await api('/conversations');
+  $('list').innerHTML = list.length ? list.map((c) => `
+    <div class="conv ${c.userId === current ? 'active' : ''}" data-id="${esc(c.userId)}">
+      <div class="top"><span class="name">${esc(c.name || c.userId)}</span>
+        ${c.mode === 'human' ? '<span class="tag human">Thủ thư</span>' : ''}
+        ${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div>
+      <div class="preview">${esc(c.lastMessage ? (WHO[c.lastMessage.by] + ': ' + c.lastMessage.text) : '')}</div>
+    </div>`).join('') : '<div class="empty">Chưa có hội thoại.</div>';
+  document.querySelectorAll('.conv').forEach((el) => el.onclick = () => openConv(el.dataset.id));
+}
+
+async function openConv(id) {
+  current = id; lastCount = -1;
+  $('main').classList.add('open');
+  await loadConv(); loadList();
+}
+
+async function loadConv() {
+  if (!current) return;
+  const c = await api('/conversations/' + encodeURIComponent(current));
+  $('title').textContent = c.name || c.userId;
+  const human = c.mode === 'human';
+  $('modeTag').innerHTML = human ? `<span class="tag human">Bot đang tạm dừng${c.humanUntil ? ' đến ' + esc(fmt(c.humanUntil)) : ''}</span>` : '<span class="tag">Bot đang tự trả lời</span>';
+  $('toggle').hidden = false;
+  $('toggle').textContent = human ? 'Bật lại bot' : 'Tạm dừng bot';
+  $('toggle').onclick = async () => { await api(`/conversations/${encodeURIComponent(current)}/mode`, { method: 'POST', body: JSON.stringify({ mode: human ? 'bot' : 'human' }) }); loadConv(); loadList(); };
+  $('form').hidden = false;
+  if (c.messages.length === lastCount) return;
+  lastCount = c.messages.length;
+  $('msgs').innerHTML = c.messages.map((m) => `<div class="msg ${esc(m.by)}">${esc(m.text)}<div class="meta">${WHO[m.by] || m.by} · ${esc(fmt(m.at))}${m.source ? ' · ' + esc(m.source) : ''}</div></div>`).join('');
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
+
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  if (!text || !current) return;
+  try {
+    await api(`/conversations/${encodeURIComponent(current)}/reply`, { method: 'POST', body: JSON.stringify({ text }) });
+    $('text').value = ''; loadConv(); loadList();
+  } catch (err) { alert('Gửi thất bại: ' + err.message); }
+};
+$('text').onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('form').requestSubmit(); };
+$('back').onclick = () => { $('main').classList.remove('open'); };
+$('reload').onclick = async () => { await api('/reload', { method: 'POST' }); alert('Đã nạp lại dữ liệu FAQ và danh mục sách.'); };
+
+loadList();
+setInterval(() => { loadList(); loadConv(); }, 5000);
+</script>
+</body>
+</html>
